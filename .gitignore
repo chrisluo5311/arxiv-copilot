@@ -22,3 +22,4 @@ embeddings/arxiv-metadata-oai-snapshot.json
 # server data
 storage/
 chroma-data/
+__pycache__/
