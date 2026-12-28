@@ -19,3 +19,6 @@ scripts/evaluation/text-only-eval/**
 .venv/
 AWS/__pycache__
 embeddings/arxiv-metadata-oai-snapshot.json
+# server data
+storage/
+chroma-data/

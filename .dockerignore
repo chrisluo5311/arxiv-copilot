@@ -1,0 +1,7 @@
+.git
+.env
+.venv*
+data
+embeddings
+storage
+AWS
