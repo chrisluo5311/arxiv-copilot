@@ -1,10 +1,10 @@
 import os
 from openai import OpenAI
 from dotenv import load_dotenv
-from scripts.storage_s3 import (
-    read_text_from_s3,
-    S3_CHUNK_PREFIX,
-    S3_UPLOAD_CHUNK_PREFIX,
+from scripts.storage import (
+    read_text,
+    CHUNK_PREFIX,
+    UPLOAD_CHUNK_PREFIX,
 )
 import math
 # ------------------ Configuration ------------------ #
@@ -47,7 +47,7 @@ def _chunk_text(full_text: str, chunk_size: int = 300, stride: int = 100) -> lis
 
 def load_and_chunk(arxiv_id, chunk_size=300, stride=100):
     """
-    Load and chunk the PDF from S3
+    Load and chunk the parsed PDF
     Args:
         arxiv_id: the arXiv ID of the paper
         chunk_size: the size of the chunks
@@ -55,8 +55,8 @@ def load_and_chunk(arxiv_id, chunk_size=300, stride=100):
     Returns:
         chunks: the chunks of the PDF
     """
-    key = S3_CHUNK_PREFIX + f"{arxiv_id}.txt"
-    full_text = read_text_from_s3(key)
+    key = CHUNK_PREFIX + f"{arxiv_id}.txt"
+    full_text = read_text(key)
     return _chunk_text(full_text, chunk_size=chunk_size, stride=stride)
 
 def load_uploaded_file_and_chunk(file_name, chunk_size=300, stride=100):
@@ -69,8 +69,8 @@ def load_uploaded_file_and_chunk(file_name, chunk_size=300, stride=100):
     Returns:
         chunks: the chunks of the uploaded file
     """
-    key = S3_UPLOAD_CHUNK_PREFIX + f"{file_name}.txt"
-    full_text = read_text_from_s3(key)
+    key = UPLOAD_CHUNK_PREFIX + f"{file_name}.txt"
+    full_text = read_text(key)
     return _chunk_text(full_text, chunk_size=chunk_size, stride=stride)
 
 def retrieve_top_chunks(query, chunks, top_k=10):

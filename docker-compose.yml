@@ -1,0 +1,27 @@
+# arXiv Copilot on the Advin server, in /opt/arxiv-copilot.
+# nginx proxies https://chris-luo.me/streamlit/ to 127.0.0.1:8501.
+services:
+  chroma:
+    image: chromadb/chroma:1.5.9
+    restart: unless-stopped
+    volumes:
+      - ./chroma-data:/data
+    mem_limit: 3g
+    # No published port: only the app container can reach the database.
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [chroma]
+    env_file: .env
+    environment:
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      DATA_DIR: /storage
+    volumes:
+      - ./storage:/storage
+    ports:
+      - "127.0.0.1:8501:8501"
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]

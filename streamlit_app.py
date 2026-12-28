@@ -14,11 +14,11 @@ from openai import OpenAI
 import json
 import base64
 from PIL import Image
-from scripts.storage_s3 import (
-    S3_CHUNK_PREFIX,
-    S3_UPLOAD_PREFIX,
-    S3_UPLOAD_CHUNK_PREFIX,
-    s3_key_exists,
+from scripts.storage import (
+    CHUNK_PREFIX,
+    UPLOAD_PREFIX,
+    UPLOAD_CHUNK_PREFIX,
+    key_exists,
 )
 # ------------------ Configuration ------------------ #
 load_dotenv()
@@ -136,18 +136,18 @@ if mode == "File Q&A":
     elif question and arxiv_id:
         # Check if the PDF is already downloaded
         # If not, download it
-        s3_key = S3_CHUNK_PREFIX + f"{arxiv_id}.txt"
+        storage_key = CHUNK_PREFIX + f"{arxiv_id}.txt"
 
-        if not s3_key_exists(s3_key):
+        if not key_exists(storage_key):
             pdf_bytes = download_arxiv_pdf(arxiv_id)
             if pdf_bytes is None:
                 st.error("Failed to download PDF from arXiv.")
                 st.stop()
             with st.spinner("Parsing paper with LlamaParse..."):
                 parse_pdf_with_llamaparse(arxiv_id, pdf_bytes=pdf_bytes)
-            st.success("✅ Parsed text uploaded to S3!")
+            st.success("✅ Parsed text saved!")
             
-        st.write("Using pre-parsed chunks from S3…")
+        st.write("Using pre-parsed chunks…")
         chunks = load_and_chunk(arxiv_id)
         top_chunks = retrieve_top_chunks(question, chunks, top_k=top_k)
         answer = standalone_answer(question, top_chunks, model_selection, None, openai_api_key)
@@ -330,15 +330,15 @@ elif mode == "Chatbot":
                             })
                             continue
 
-                        s3_key = S3_CHUNK_PREFIX + f"{arxiv_id}.txt"
-                        if not s3_key_exists(s3_key):
+                        storage_key = CHUNK_PREFIX + f"{arxiv_id}.txt"
+                        if not key_exists(storage_key):
                             pdf_bytes = download_arxiv_pdf(**arguments)
                             if pdf_bytes is None:
                                 st.error(f"❌ Failed to download PDF:{arxiv_id} from arXiv.")
                                 st.stop()
                             with st.spinner("Parsing paper with LlamaParse..."):
                                 parse_pdf_with_llamaparse(arxiv_id, pdf_bytes=pdf_bytes)
-                            st.success("✅ Parsed text uploaded to S3!")
+                            st.success("✅ Parsed text saved!")
 
                         # Load and chunk the parsed text
                         chunks = load_and_chunk(arxiv_id)

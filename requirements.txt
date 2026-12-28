@@ -8,7 +8,7 @@ streamlit-option-menu==0.4.0
 Pillow>=10.0.0  # For image processing (PIL)
 numpy>=1.24.0,<2.1.0  
 tqdm==4.67.1
-# AWS SDK (for S3 upload and future AWS services)
-boto3>=1.34.0
+# Vector database client (server runs in docker-compose.yml)
+chromadb-client==1.5.9
 # Web search functionality
 ddgs>=1.0.0

@@ -1,4 +1,4 @@
-from AWS.search_knn import search_papers
+from vector_store.search import search_papers
 
 def search_abstracts(query, top_k=3):
     """

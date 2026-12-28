@@ -2,12 +2,12 @@ import os
 from dotenv import load_dotenv
 from llama_parse import LlamaParse
 from tqdm import tqdm
-from .storage_s3 import (
-    put_text_to_s3,
-    S3_CHUNK_PREFIX,
-    S3_UPLOAD_CHUNK_PREFIX,
-    upload_file_to_s3,
-    S3_UPLOAD_PREFIX,
+from .storage import (
+    put_text,
+    CHUNK_PREFIX,
+    UPLOAD_CHUNK_PREFIX,
+    store_file,
+    UPLOAD_PREFIX,
 )
 
 # Load API Key from .env
@@ -20,7 +20,7 @@ if not api_key:
 # Initialize parser
 parser = LlamaParse(api_key=api_key, verbose=True, result_type="markdown")
 
-# use /tmp as temporary space, not take over EC2 permanent disk
+# use /tmp as temporary space, removed after parsing
 TMP_DIR = "/tmp/arxiv-copilot"
 os.makedirs(TMP_DIR, exist_ok=True)
 
@@ -32,7 +32,8 @@ def parse_pdf_with_llamaparse(arxiv_id: str, pdf_bytes: bytes | None = None):
     Returns:
         None
     """
-    tmp_pdf_path = os.path.join(TMP_DIR, f"{arxiv_id}.pdf")
+    # old-style IDs contain a slash (cs/9901001)
+    tmp_pdf_path = os.path.join(TMP_DIR, f"{arxiv_id.replace('/', '_')}.pdf")
 
     # write temporary PDF file
     if pdf_bytes is not None:
@@ -47,9 +48,9 @@ def parse_pdf_with_llamaparse(arxiv_id: str, pdf_bytes: bytes | None = None):
         texts.append(doc.text)
 
     full_text = "\n\n".join(texts)
-    s3_key = S3_CHUNK_PREFIX + f"{arxiv_id}.txt"
-    put_text_to_s3(s3_key, full_text)
-    print(f"✅ Parsed text uploaded to S3: {s3_key}")
+    storage_key = CHUNK_PREFIX + f"{arxiv_id}.txt"
+    put_text(storage_key, full_text)
+    print(f"✅ Parsed text saved: {storage_key}")
 
     # clean up temporary PDF file
     try:
@@ -65,12 +66,12 @@ def parse_file_with_llamaparse(file_name: str, file_bytes: bytes):
     Returns:
         None
     """
-    tmp_path = os.path.join(TMP_DIR, file_name)
+    tmp_path = os.path.join(TMP_DIR, os.path.basename(file_name))
     with open(tmp_path, "wb") as f:
         f.write(file_bytes)
 
-    # backup original file to S3
-    upload_file_to_s3(tmp_path, S3_UPLOAD_PREFIX + file_name)
+    # keep the original file
+    store_file(tmp_path, UPLOAD_PREFIX + file_name)
 
     documents = parser.load_data(tmp_path)
     texts = []
@@ -78,9 +79,9 @@ def parse_file_with_llamaparse(file_name: str, file_bytes: bytes):
         texts.append(doc.text)
 
     full_text = "\n\n".join(texts)
-    s3_key = S3_UPLOAD_CHUNK_PREFIX + f"{file_name}.txt"
-    put_text_to_s3(s3_key, full_text)
-    print(f"✅ Uploaded file parsed text uploaded to S3: {s3_key}")
+    storage_key = UPLOAD_CHUNK_PREFIX + f"{file_name}.txt"
+    put_text(storage_key, full_text)
+    print(f"✅ Uploaded file parsed text saved: {storage_key}")
 
     try:
         os.remove(tmp_path)
